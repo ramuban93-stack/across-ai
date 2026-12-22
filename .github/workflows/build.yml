@@ -24,13 +24,62 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.44.0'
           channel: stable
 
       - name: Generate Android Project
-        run: flutter create . --platforms=android --org com.ramuban
+        run: flutter create . --platforms=android --org com.ramuban --project-name acrossai
+
+      - name: Configure Firebase Android
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          settings = Path("android/settings.gradle.kts")
+          app = Path("android/app/build.gradle.kts")
+          config = Path("android/app/google-services.json")
+
+          if not config.exists():
+              raise SystemExit("ERROR: google-services.json is missing")
+
+          s = settings.read_text()
+          if 'com.google.gms.google-services' not in s:
+              s = s.replace(
+                  'plugins {',
+                  'plugins {\n    id("com.google.gms.google-services") version "4.6.0" apply false',
+                  1
+              )
+          settings.write_text(s)
+
+          a = app.read_text()
+          if 'com.google.gms.google-services' not in a:
+              a = a.replace(
+                  'plugins {',
+                  'plugins {\n    id("com.google.gms.google-services")',
+                  1
+              )
+
+          a = re.sub(
+              r'namespace\s*=\s*"[^"]+"',
+              'namespace = "com.ramuban.acrossai"',
+              a
+          )
+          a = re.sub(
+              r'applicationId\s*=\s*"[^"]+"',
+              'applicationId = "com.ramuban.acrossai"',
+              a
+          )
+          app.write_text(a)
+          print("Firebase Android configuration completed.")
+          PY
 
       - name: Get Dependencies
         run: flutter pub get
+
+      - name: Check Flutter Code
+        run: flutter analyze
 
       - name: Build Android APK
         run: flutter build apk --debug
