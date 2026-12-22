@@ -1,8 +1,19 @@
 
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-void main() {
-  runApp(const AcrossAI());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await Firebase.initializeApp();
+
+    runApp(const AcrossAI());
+  } catch (error) {
+    runApp(FirebaseErrorApp(error: error.toString()));
+  }
 }
 
 const navy = Color(0xFF101B35);
@@ -27,6 +38,31 @@ class AcrossAI extends StatelessWidget {
         ),
       ),
       home: const HomeDashboard(),
+    );
+  }
+}
+
+class FirebaseErrorApp extends StatelessWidget {
+  final String error;
+
+  const FirebaseErrorApp({super.key, required this.error});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: navy,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: SelectableText(
+              'Firebase initialization failed:\n\n$error',
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -89,7 +125,6 @@ class HomeDashboard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 28),
-
             const Text(
               'Explore AI Services',
               style: TextStyle(
@@ -98,11 +133,9 @@ class HomeDashboard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-
             ServiceCard(
               title: 'AI Application Generator',
-              description:
-                  'Turn your ideas into Android applications.',
+              description: 'Turn your ideas into Android applications.',
               icon: Icons.phone_android,
               color: blue,
               tag: 'CREATE APPS',
@@ -114,13 +147,10 @@ class HomeDashboard extends StatelessWidget {
                 Icons.phone_android,
               ),
             ),
-
             const SizedBox(height: 16),
-
             ServiceCard(
               title: 'AI Music Generator',
-              description:
-                  'Create original music from your imagination.',
+              description: 'Create original music from your imagination.',
               icon: Icons.music_note,
               color: purple,
               tag: 'CREATE MUSIC',
@@ -132,13 +162,10 @@ class HomeDashboard extends StatelessWidget {
                 Icons.music_note,
               ),
             ),
-
             const SizedBox(height: 16),
-
             ServiceCard(
               title: 'AI Video Generator',
-              description:
-                  'Transform your ideas into amazing videos.',
+              description: 'Transform your ideas into amazing videos.',
               icon: Icons.video_library,
               color: aqua,
               tag: 'CREATE VIDEOS',
@@ -150,9 +177,7 @@ class HomeDashboard extends StatelessWidget {
                 Icons.video_library,
               ),
             ),
-
             const SizedBox(height: 28),
-
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(18),
@@ -175,9 +200,7 @@ class HomeDashboard extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: 5),
-                  Text(
-                    'One platform. Three powerful AI creators.',
-                  ),
+                  Text('One platform. Three powerful AI creators.'),
                 ],
               ),
             ),
@@ -238,9 +261,7 @@ class ServiceCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: cardColor,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: color.withOpacity(0.45),
-          ),
+          border: Border.all(color: color.withOpacity(0.45)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,10 +277,7 @@ class ServiceCard extends StatelessWidget {
                   child: Icon(icon, color: color, size: 30),
                 ),
                 const Spacer(),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  color: color,
-                ),
+                Icon(Icons.arrow_forward_rounded, color: color),
               ],
             ),
             const SizedBox(height: 17),
@@ -314,7 +332,7 @@ void openService(
   );
 }
 
-class ServiceDashboard extends StatelessWidget {
+class ServiceDashboard extends StatefulWidget {
   final String title;
   final String hint;
   final Color color;
@@ -329,11 +347,24 @@ class ServiceDashboard extends StatelessWidget {
   });
 
   @override
+  State<ServiceDashboard> createState() => _ServiceDashboardState();
+}
+
+class _ServiceDashboardState extends State<ServiceDashboard> {
+  final TextEditingController promptController = TextEditingController();
+
+  @override
+  void dispose() {
+    promptController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: navy,
-        title: Text(title, style: const TextStyle(fontSize: 18)),
+        title: Text(widget.title, style: const TextStyle(fontSize: 18)),
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
@@ -341,19 +372,23 @@ class ServiceDashboard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 25),
-            Icon(icon, size: 60, color: color),
+            Icon(widget.icon, size: 60, color: widget.color),
             const SizedBox(height: 20),
             Text(
-              title,
+              widget.title,
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 10),
-            Text(hint, style: const TextStyle(color: Colors.white70)),
+            Text(
+              widget.hint,
+              style: const TextStyle(color: Colors.white70),
+            ),
             const SizedBox(height: 30),
             TextField(
+              controller: promptController,
               maxLines: 5,
               decoration: InputDecoration(
                 hintText: 'Write your prompt here...',
@@ -374,7 +409,7 @@ class ServiceDashboard extends StatelessWidget {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text(
-                        'AI generation engine will be connected next.',
+                        'AI engine integration is the next step.',
                       ),
                     ),
                   );
@@ -382,7 +417,7 @@ class ServiceDashboard extends StatelessWidget {
                 icon: const Icon(Icons.auto_awesome),
                 label: const Text('Generate'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: color,
+                  backgroundColor: widget.color,
                   foregroundColor: Colors.white,
                 ),
               ),
