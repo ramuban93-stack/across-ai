@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "650437692178",
+    "project_id": "across-ai-853af",
+    "storage_bucket": "across-ai-853af.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:650437692178:android:4904882af8a8eb8abbc1cb",
+        "android_client_info": {
+          "package_name": "com.ramuban.acrossai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCehwcDK1gUqFhockI9_Y-ZCQpfMgDen9Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
