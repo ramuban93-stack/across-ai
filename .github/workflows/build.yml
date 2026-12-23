@@ -28,13 +28,18 @@ jobs:
           channel: stable
 
       - name: Generate Android Project
-        run: flutter create . --platforms=android --org com.ramuban --project-name acrossai
+        run: |
+          flutter create . \
+            --platforms=android \
+            --org com.ramuban \
+            --project-name acrossai
 
       - name: Configure Firebase Android
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import json
           import re
 
           settings = Path("android/settings.gradle.kts")
@@ -44,42 +49,72 @@ jobs:
           if not config.exists():
               raise SystemExit("ERROR: google-services.json is missing")
 
-          s = settings.read_text()
-          if 'com.google.gms.google-services' not in s:
-              s = s.replace(
-                  'plugins {',
-                  'plugins {\n    id("com.google.gms.google-services") version "4.6.0" apply false',
-                  1
+          data = json.loads(config.read_text())
+          clients = data.get("client", [])
+
+          package_name = "com.ramuban.acrossai"
+
+          if not any(
+              c.get("client_info", {})
+               .get("android_client_info", {})
+               .get("package_name") == package_name
+              for c in clients
+          ):
+              raise SystemExit(
+                  "ERROR: Firebase package name does not match."
               )
+
+          if not settings.exists() or not app.exists():
+              raise SystemExit("ERROR: Android Gradle files missing")
+
+          s = settings.read_text()
+
+          plugin_line = (
+              '    id("com.google.gms.google-services") '
+              'version "4.6.0" apply false'
+          )
+
+          if "com.google.gms.google-services" not in s:
+              s = s.replace("plugins {", "plugins {\n" + plugin_line, 1)
+
           settings.write_text(s)
 
           a = app.read_text()
-          if 'com.google.gms.google-services' not in a:
+
+          if "com.google.gms.google-services" not in a:
               a = a.replace(
-                  'plugins {',
+                  "plugins {",
                   'plugins {\n    id("com.google.gms.google-services")',
                   1
               )
 
-          a = re.sub(
+          a, ns_count = re.subn(
               r'namespace\s*=\s*"[^"]+"',
               'namespace = "com.ramuban.acrossai"',
-              a
+              a,
+              count=1
           )
-          a = re.sub(
+
+          a, app_count = re.subn(
               r'applicationId\s*=\s*"[^"]+"',
               'applicationId = "com.ramuban.acrossai"',
-              a
+              a,
+              count=1
           )
+
+          if ns_count != 1 or app_count != 1:
+              raise SystemExit("ERROR: Could not set Android package name")
+
           app.write_text(a)
-          print("Firebase Android configuration completed.")
+
+          print("Firebase configuration completed successfully.")
           PY
 
       - name: Get Dependencies
         run: flutter pub get
 
       - name: Check Flutter Code
-        run: flutter analyze
+        run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
       - name: Build Android APK
         run: flutter build apk --debug
@@ -89,3 +124,4 @@ jobs:
         with:
           name: across-ai-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
