@@ -34,25 +34,37 @@ jobs:
             --org com.ramuban \
             --project-name acrossai
 
+      - name: Prepare Firebase Config
+        shell: bash
+        run: |
+          if [ -f android/google-services.json ]; then
+            cp android/google-services.json android/app/google-services.json
+          fi
+
+          if [ ! -f android/app/google-services.json ]; then
+            echo "ERROR: Firebase configuration missing"
+            exit 1
+          fi
+
       - name: Configure Firebase Android
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import json
-          import re
 
           settings = Path("android/settings.gradle.kts")
           app = Path("android/app/build.gradle.kts")
           config = Path("android/app/google-services.json")
 
-          if not config.exists():
-              raise SystemExit("ERROR: google-services.json is missing")
+          package_name = "com.ramuban.acrossai"
+
+          if not settings.exists() or not app.exists():
+              raise SystemExit("Android Gradle files missing")
 
           data = json.loads(config.read_text())
-          clients = data.get("client", [])
 
-          package_name = "com.ramuban.acrossai"
+          clients = data.get("client", [])
 
           if not any(
               c.get("client_info", {})
@@ -60,22 +72,21 @@ jobs:
                .get("package_name") == package_name
               for c in clients
           ):
-              raise SystemExit(
-                  "ERROR: Firebase package name does not match."
-              )
-
-          if not settings.exists() or not app.exists():
-              raise SystemExit("ERROR: Android Gradle files missing")
+              raise SystemExit("Firebase package name mismatch")
 
           s = settings.read_text()
 
           plugin_line = (
               '    id("com.google.gms.google-services") '
-              'version "4.6.0" apply false'
+              'version "4.4.4" apply false'
           )
 
           if "com.google.gms.google-services" not in s:
-              s = s.replace("plugins {", "plugins {\n" + plugin_line, 1)
+              s = s.replace(
+                  "plugins {",
+                  "plugins {\n" + plugin_line,
+                  1
+              )
 
           settings.write_text(s)
 
@@ -88,26 +99,31 @@ jobs:
                   1
               )
 
-          a, ns_count = re.subn(
-              r'namespace\s*=\s*"[^"]+"',
-              'namespace = "com.ramuban.acrossai"',
-              a,
-              count=1
-          )
+          if 'namespace = "com.ramuban.acrossai"' not in a:
+              import re
+              a, n = re.subn(
+                  r'namespace\s*=\s*"[^"]+"',
+                  'namespace = "com.ramuban.acrossai"',
+                  a,
+                  count=1
+              )
+              if n != 1:
+                  raise SystemExit("Namespace not found")
 
-          a, app_count = re.subn(
-              r'applicationId\s*=\s*"[^"]+"',
-              'applicationId = "com.ramuban.acrossai"',
-              a,
-              count=1
-          )
-
-          if ns_count != 1 or app_count != 1:
-              raise SystemExit("ERROR: Could not set Android package name")
+          if 'applicationId = "com.ramuban.acrossai"' not in a:
+              import re
+              a, n = re.subn(
+                  r'applicationId\s*=\s*"[^"]+"',
+                  'applicationId = "com.ramuban.acrossai"',
+                  a,
+                  count=1
+              )
+              if n != 1:
+                  raise SystemExit("Application ID not found")
 
           app.write_text(a)
 
-          print("Firebase configuration completed successfully.")
+          print("Firebase Android configuration completed.")
           PY
 
       - name: Get Dependencies
