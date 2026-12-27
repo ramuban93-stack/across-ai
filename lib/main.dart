@@ -1,10 +1,14 @@
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart';
 
 // FIREBASE INITIALIZATION
 
@@ -34,6 +38,37 @@ const aqua = Color(0xFF20C9B7);
 
 final auth = FirebaseAuth.instance;
 final db = FirebaseFirestore.instance;
+
+// SHARE RESULT AS TEXT FILE
+
+Future<void> exportTextFile(
+  BuildContext context,
+  String content,
+  String fileName,
+) async {
+  if (content.trim().isEmpty) return;
+
+  try {
+    await SharePlus.instance.share(
+      ShareParams(
+        title: 'Across AI Result',
+        files: [
+          XFile.fromData(
+            utf8.encode(content),
+            mimeType: 'text/plain',
+          ),
+        ],
+        fileNameOverrides: [fileName],
+      ),
+    );
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Export failed: $e')),
+      );
+    }
+  }
+}
 
 // MAIN APP
 
@@ -396,7 +431,7 @@ class HomeContent extends StatelessWidget {
             onTap: () => openService(
               context,
               'AI Application Generator',
-              'Describe your application idea.',
+              'Describe your Android application idea.',
               blue,
               Icons.phone_android,
               'application',
@@ -407,14 +442,14 @@ class HomeContent extends StatelessWidget {
 
           ServiceCard(
             title: 'AI Music Generator',
-            description: 'Create original music from your imagination.',
+            description: 'Create original songs, lyrics and music plans.',
             icon: Icons.music_note,
             color: purple,
             tag: 'CREATE MUSIC',
             onTap: () => openService(
               context,
               'AI Music Generator',
-              'Describe the music you want to create.',
+              'Describe the song or music you want to create.',
               purple,
               Icons.music_note,
               'music',
@@ -425,14 +460,14 @@ class HomeContent extends StatelessWidget {
 
           ServiceCard(
             title: 'AI Video Generator',
-            description: 'Transform your ideas into amazing videos.',
+            description: 'Create stories, scenes and video prompts.',
             icon: Icons.video_library,
             color: aqua,
             tag: 'CREATE VIDEOS',
             onTap: () => openService(
               context,
               'AI Video Generator',
-              'Describe the video you want to create.',
+              'Describe the video you want to produce.',
               aqua,
               Icons.video_library,
               'video',
@@ -467,6 +502,28 @@ class HomeContent extends StatelessWidget {
               ],
             ),
           ),
+
+          const SizedBox(height: 18),
+
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Text(
+              'FREE PLAN: AI text generation and result export. '
+              'Full music audio and rendered video generation are not '
+              'included in this version.',
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 12,
+                height: 1.5,
+              ),
+            ),
+          ),
+
           const SizedBox(height: 25),
         ],
       ),
@@ -626,21 +683,27 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
     if (widget.serviceType == 'application') {
       return '''
 You are Across AI Application Creator.
+
 Respond in the same language as the user's prompt.
 
-Create a detailed Android application plan from this idea.
+Turn the user's idea into a practical Android application
+development package.
 
 Include:
-1. App name
-2. Main features
-3. Screen design
-4. User interface structure
-5. Flutter and Dart code examples
-6. Firebase database structure
-7. How the app works
-8. Step-by-step implementation guide
+1. Application name and purpose.
+2. Main features.
+3. Screen-by-screen design.
+4. Navigation and user flow.
+5. Firebase database structure.
+6. Flutter project folder structure.
+7. Complete Flutter code for the important files.
+8. Required packages and dependencies.
+9. How to test the application.
+10. Steps to build an Android APK using GitHub Actions.
 
-Clearly explain which code is example code and which parts need testing.
+Use clear headings and code blocks.
+Do not claim that an APK has already been built or attached.
+Clearly identify any code that needs testing.
 
 User idea:
 $prompt
@@ -650,20 +713,24 @@ $prompt
     if (widget.serviceType == 'music') {
       return '''
 You are Across AI Music Creator.
+
 Respond in the same language as the user's prompt.
 
-Create an original music composition plan.
+Create an original song and composition plan.
 
 Include:
-1. Song title
-2. Music style
-3. Mood and instruments
-4. Original lyrics
-5. Verse and chorus structure
-6. Vocal style
-7. Music production instructions
+1. Song title.
+2. Music genre and style.
+3. Mood and tempo suggestion.
+4. Instruments and arrangement.
+5. Original lyrics.
+6. Verse, chorus and bridge structure.
+7. Vocal style and delivery.
+8. Music production instructions.
+9. A short description for an audio-generation tool.
 
-Do not claim to create an audio file.
+Do not copy existing copyrighted song lyrics.
+Do not claim to create an MP3 or actual music audio file.
 
 User idea:
 $prompt
@@ -672,21 +739,24 @@ $prompt
 
     return '''
 You are Across AI Video Creator.
+
 Respond in the same language as the user's prompt.
 
-Create a detailed video production plan.
+Create a complete video production plan.
 
 Include:
-1. Video title
-2. Story
-3. Scene-by-scene script
-4. Character descriptions
-5. Image generation prompts
-6. Video generation prompts
-7. Dialogue and narration
-8. Background music suggestions
+1. Video title.
+2. Story and concept.
+3. Character descriptions.
+4. Scene-by-scene breakdown.
+5. Image prompts for each scene.
+6. Video generation prompts for each scene.
+7. Dialogue and narration.
+8. Camera and movement instructions.
+9. Background music and sound effects.
+10. Editing instructions.
 
-Do not claim to create a rendered video file.
+Do not claim to create or attach a rendered MP4 video.
 
 User idea:
 $prompt
@@ -719,7 +789,7 @@ $prompt
         .doc();
 
     try {
-      // Save prompt first
+      // SAVE PROMPT FIRST
 
       await docRef.set({
         'serviceType': widget.serviceType,
@@ -729,7 +799,7 @@ $prompt
         'createdAt': FieldValue.serverTimestamp(),
       });
 
-      // Connect Gemini
+      // CONNECT GEMINI
 
       final model = FirebaseAI.googleAI().generativeModel(
         model: 'gemini-4-hydrogen',
@@ -745,7 +815,7 @@ $prompt
         throw Exception('AI returned an empty response.');
       }
 
-      // Save AI result
+      // SAVE AI RESULT
 
       await docRef.update({
         'generatedResult': result,
@@ -777,6 +847,17 @@ $prompt
         setState(() => generating = false);
       }
     }
+  }
+
+  Future<void> exportCurrentResult() async {
+    final fileName =
+        'across_ai_${widget.serviceType}_${DateTime.now().millisecondsSinceEpoch}.txt';
+
+    await exportTextFile(
+      context,
+      '${widget.title}\n\n$generatedResult',
+      fileName,
+    );
   }
 
   @override
@@ -895,6 +976,22 @@ $prompt
                   ),
                 ),
               ),
+
+              const SizedBox(height: 15),
+
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: OutlinedButton.icon(
+                  onPressed: exportCurrentResult,
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('Export Result (.txt)'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: aqua,
+                    side: const BorderSide(color: aqua),
+                  ),
+                ),
+              ),
             ],
 
             const SizedBox(height: 25),
@@ -979,8 +1076,8 @@ class CreationsPage extends StatelessWidget {
                     : aqua;
 
             final status = data['status'] ?? 'unknown';
-
             final result = data['generatedResult'] ?? '';
+            final prompt = data['prompt'] ?? '';
 
             return Card(
               color: cardColor,
@@ -1001,7 +1098,7 @@ class CreationsPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      data['prompt'] ?? '',
+                      prompt.toString(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1025,6 +1122,24 @@ class CreationsPage extends StatelessWidget {
                       child: Text(
                         'AI result is not available yet.',
                         style: TextStyle(color: Colors.white54),
+                      ),
+                    ),
+
+                  if (result.toString().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          exportTextFile(
+                            context,
+                            '${data['serviceName'] ?? 'Across AI'}\n\n'
+                                'Prompt:\n$prompt\n\n'
+                                'Result:\n$result',
+                            'across_ai_saved_${docs[index].id}.txt',
+                          );
+                        },
+                        icon: const Icon(Icons.download_outlined),
+                        label: const Text('Export Result (.txt)'),
                       ),
                     ),
 
