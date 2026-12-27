@@ -1,20 +1,30 @@
 
-
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_ai/firebase_ai.dart';
+
+// FIREBASE INITIALIZATION
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   try {
     await Firebase.initializeApp();
+
+    await FirebaseAppCheck.instance.activate(
+      androidProvider: AndroidProvider.debug,
+    );
+
     runApp(const AcrossAI());
   } catch (error) {
     runApp(FirebaseErrorApp(error: error.toString()));
   }
 }
+
+// APP COLORS
 
 const navy = Color(0xFF101B35);
 const cardColor = Color(0xFF263653);
@@ -24,6 +34,8 @@ const aqua = Color(0xFF20C9B7);
 
 final auth = FirebaseAuth.instance;
 final db = FirebaseFirestore.instance;
+
+// MAIN APP
 
 class AcrossAI extends StatelessWidget {
   const AcrossAI({super.key});
@@ -45,8 +57,11 @@ class AcrossAI extends StatelessWidget {
   }
 }
 
+// FIREBASE ERROR
+
 class FirebaseErrorApp extends StatelessWidget {
   final String error;
+
   const FirebaseErrorApp({super.key, required this.error});
 
   @override
@@ -91,6 +106,8 @@ class AuthGate extends StatelessWidget {
   }
 }
 
+// LOADING
+
 class LoadingPage extends StatelessWidget {
   const LoadingPage({super.key});
 
@@ -128,12 +145,20 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   Future<void> submit() async {
     final email = emailController.text.trim();
     final password = passwordController.text.trim();
 
     if (email.isEmpty || password.length < 6) {
-      showMessage('Email राख्नुहोस् र Password कम्तीमा 6 अक्षरको हुनुपर्छ।');
+      showMessage(
+        'Email राख्नुहोस् र Password कम्तीमा 6 अक्षरको हुनुपर्छ।',
+      );
       return;
     }
 
@@ -172,12 +197,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -186,7 +205,11 @@ class _LoginPageState extends State<LoginPage> {
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              const Icon(Icons.auto_awesome, size: 65, color: aqua),
+              const Icon(
+                Icons.auto_awesome,
+                size: 65,
+                color: aqua,
+              ),
               const SizedBox(height: 15),
               const Text(
                 'Across AI',
@@ -280,7 +303,10 @@ class _HomeDashboardState extends State<HomeDashboard> {
         elevation: 0,
         title: const Text(
           'Across AI',
-          style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: 25,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         actions: [
           IconButton(
@@ -316,6 +342,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
   }
 }
 
+// HOME CONTENT
+
 class HomeContent extends StatelessWidget {
   const HomeContent({super.key});
 
@@ -329,7 +357,10 @@ class HomeContent extends StatelessWidget {
           const SizedBox(height: 12),
           const Text(
             'YOUR IDEAS.',
-            style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const Text(
             'YOUR AI.',
@@ -349,9 +380,13 @@ class HomeContent extends StatelessWidget {
           const SizedBox(height: 28),
           const Text(
             'Explore AI Services',
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 16),
+
           ServiceCard(
             title: 'AI Application Generator',
             description: 'Turn your ideas into Android applications.',
@@ -367,7 +402,9 @@ class HomeContent extends StatelessWidget {
               'application',
             ),
           ),
+
           const SizedBox(height: 16),
+
           ServiceCard(
             title: 'AI Music Generator',
             description: 'Create original music from your imagination.',
@@ -383,7 +420,9 @@ class HomeContent extends StatelessWidget {
               'music',
             ),
           ),
+
           const SizedBox(height: 16),
+
           ServiceCard(
             title: 'AI Video Generator',
             description: 'Transform your ideas into amazing videos.',
@@ -399,7 +438,9 @@ class HomeContent extends StatelessWidget {
               'video',
             ),
           ),
+
           const SizedBox(height: 28),
+
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(18),
@@ -464,7 +505,9 @@ class ServiceCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: cardColor,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withOpacity(0.45)),
+          border: Border.all(
+            color: color.withOpacity(0.45),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -494,7 +537,10 @@ class ServiceCard extends StatelessWidget {
             const SizedBox(height: 7),
             Text(
               description,
-              style: const TextStyle(fontSize: 13, color: Colors.white70),
+              style: const TextStyle(
+                fontSize: 13,
+                color: Colors.white70,
+              ),
             ),
             const SizedBox(height: 15),
             Text(
@@ -536,7 +582,7 @@ void openService(
   );
 }
 
-// SAVE PROMPT TO FIRESTORE
+// AI GENERATOR + FIRESTORE
 
 class ServiceDashboard extends StatefulWidget {
   final String title;
@@ -560,7 +606,9 @@ class ServiceDashboard extends StatefulWidget {
 
 class _ServiceDashboardState extends State<ServiceDashboard> {
   final promptController = TextEditingController();
-  bool saving = false;
+
+  bool generating = false;
+  String generatedResult = '';
 
   @override
   void dispose() {
@@ -568,7 +616,84 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
     super.dispose();
   }
 
-  Future<void> savePrompt() async {
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  String buildInstruction(String prompt) {
+    if (widget.serviceType == 'application') {
+      return '''
+You are Across AI Application Creator.
+Respond in the same language as the user's prompt.
+
+Create a detailed Android application plan from this idea.
+
+Include:
+1. App name
+2. Main features
+3. Screen design
+4. User interface structure
+5. Flutter and Dart code examples
+6. Firebase database structure
+7. How the app works
+8. Step-by-step implementation guide
+
+Clearly explain which code is example code and which parts need testing.
+
+User idea:
+$prompt
+''';
+    }
+
+    if (widget.serviceType == 'music') {
+      return '''
+You are Across AI Music Creator.
+Respond in the same language as the user's prompt.
+
+Create an original music composition plan.
+
+Include:
+1. Song title
+2. Music style
+3. Mood and instruments
+4. Original lyrics
+5. Verse and chorus structure
+6. Vocal style
+7. Music production instructions
+
+Do not claim to create an audio file.
+
+User idea:
+$prompt
+''';
+    }
+
+    return '''
+You are Across AI Video Creator.
+Respond in the same language as the user's prompt.
+
+Create a detailed video production plan.
+
+Include:
+1. Video title
+2. Story
+3. Scene-by-scene script
+4. Character descriptions
+5. Image generation prompts
+6. Video generation prompts
+7. Dialogue and narration
+8. Background music suggestions
+
+Do not claim to create a rendered video file.
+
+User idea:
+$prompt
+''';
+  }
+
+  Future<void> generateAI() async {
     final prompt = promptController.text.trim();
     final user = auth.currentUser;
 
@@ -582,34 +707,76 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
       return;
     }
 
-    setState(() => saving = true);
+    setState(() {
+      generating = true;
+      generatedResult = '';
+    });
+
+    final docRef = db
+        .collection('users')
+        .doc(user.uid)
+        .collection('creations')
+        .doc();
 
     try {
-      await db
-          .collection('users')
-          .doc(user.uid)
-          .collection('creations')
-          .add({
+      // Save prompt first
+
+      await docRef.set({
         'serviceType': widget.serviceType,
         'serviceName': widget.title,
         'prompt': prompt,
-        'status': 'prompt_saved',
+        'status': 'generating',
         'createdAt': FieldValue.serverTimestamp(),
       });
 
-      promptController.clear();
-      showMessage('Prompt saved successfully to your database!');
-    } catch (e) {
-      showMessage('Database error: $e');
-    } finally {
-      if (mounted) setState(() => saving = false);
-    }
-  }
+      // Connect Gemini
 
-  void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+      final model = FirebaseAI.googleAI().generativeModel(
+        model: 'gemini-4-hydrogen',
+      );
+
+      final response = await model.generateContent([
+        Content.text(buildInstruction(prompt)),
+      ]);
+
+      final result = response.text;
+
+      if (result == null || result.trim().isEmpty) {
+        throw Exception('AI returned an empty response.');
+      }
+
+      // Save AI result
+
+      await docRef.update({
+        'generatedResult': result,
+        'status': 'completed',
+        'completedAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+
+      setState(() {
+        generatedResult = result;
+        promptController.clear();
+      });
+
+      showMessage('AI generation completed successfully!');
+    } catch (e) {
+      try {
+        await docRef.update({
+          'status': 'failed',
+          'error': e.toString(),
+        });
+      } catch (_) {}
+
+      if (mounted) {
+        showMessage('AI Error: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => generating = false);
+      }
+    }
   }
 
   @override
@@ -617,16 +784,26 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: navy,
-        title: Text(widget.title, style: const TextStyle(fontSize: 18)),
+        title: Text(
+          widget.title,
+          style: const TextStyle(fontSize: 18),
+        ),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 25),
-            Icon(widget.icon, size: 60, color: widget.color),
             const SizedBox(height: 20),
+
+            Icon(
+              widget.icon,
+              size: 60,
+              color: widget.color,
+            ),
+
+            const SizedBox(height: 20),
+
             Text(
               widget.title,
               style: const TextStyle(
@@ -634,9 +811,16 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 10),
-            Text(widget.hint, style: const TextStyle(color: Colors.white70)),
-            const SizedBox(height: 30),
+
+            Text(
+              widget.hint,
+              style: const TextStyle(color: Colors.white70),
+            ),
+
+            const SizedBox(height: 25),
+
             TextField(
               controller: promptController,
               maxLines: 5,
@@ -650,24 +834,77 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
                 ),
               ),
             ),
+
             const SizedBox(height: 20),
+
             SizedBox(
               width: double.infinity,
               height: 54,
               child: ElevatedButton.icon(
-                onPressed: saving ? null : savePrompt,
-                icon: const Icon(Icons.cloud_upload_outlined),
-                label: Text(saving ? 'Saving...' : 'Save Prompt'),
+                onPressed: generating ? null : generateAI,
+                icon: generating
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Icon(Icons.auto_awesome),
+                label: Text(
+                  generating
+                      ? 'AI is creating...'
+                      : 'Generate with AI',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: widget.color,
                   foregroundColor: Colors.white,
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+
+            const SizedBox(height: 25),
+
+            if (generatedResult.isNotEmpty) ...[
+              const Text(
+                'AI Generated Result',
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.bold,
+                  color: aqua,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: widget.color.withOpacity(0.5),
+                  ),
+                ),
+                child: SelectableText(
+                  generatedResult,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.6,
+                  ),
+                ),
+              ),
+            ],
+
+            const SizedBox(height: 25),
+
             const Text(
-              'Your prompt will be saved securely in your account. AI generation will be connected in the next stage.',
-              style: TextStyle(color: Colors.white54, fontSize: 12),
+              'Your prompts and generated results are saved in your account.',
+              style: TextStyle(
+                color: Colors.white54,
+                fontSize: 12,
+              ),
             ),
           ],
         ),
@@ -685,7 +922,9 @@ class CreationsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = auth.currentUser;
 
-    if (user == null) return const LoginPage();
+    if (user == null) {
+      return const LoginPage();
+    }
 
     final creations = db
         .collection('users')
@@ -697,7 +936,9 @@ class CreationsPage extends StatelessWidget {
       stream: creations.snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(child: Text('Database error: ${snapshot.error}'));
+          return Center(
+            child: Text('Database error: ${snapshot.error}'),
+          );
         }
 
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -728,17 +969,23 @@ class CreationsPage extends StatelessWidget {
           itemCount: docs.length,
           itemBuilder: (context, index) {
             final data = docs[index].data();
+
             final type = data['serviceType'] ?? '';
+
             final color = type == 'application'
                 ? blue
                 : type == 'music'
                     ? purple
                     : aqua;
 
+            final status = data['status'] ?? 'unknown';
+
+            final result = data['generatedResult'] ?? '';
+
             return Card(
               color: cardColor,
               margin: const EdgeInsets.only(bottom: 12),
-              child: ListTile(
+              child: ExpansionTile(
                 leading: Icon(
                   type == 'application'
                       ? Icons.phone_android
@@ -747,18 +994,53 @@ class CreationsPage extends StatelessWidget {
                           : Icons.video_library,
                   color: color,
                 ),
-                title: Text(data['serviceName'] ?? 'Creation'),
-                subtitle: Text(
-                  data['prompt'] ?? '',
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
+                title: Text(
+                  data['serviceName'] ?? 'Creation',
                 ),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                  onPressed: () async {
-                    await docs[index].reference.delete();
-                  },
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      data['prompt'] ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      'Status: $status',
+                      style: TextStyle(color: color),
+                    ),
+                  ],
                 ),
+                children: [
+                  if (result.toString().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: SelectableText(result.toString()),
+                    ),
+
+                  if (result.toString().isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'AI result is not available yet.',
+                        style: TextStyle(color: Colors.white54),
+                      ),
+                    ),
+
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: IconButton(
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: Colors.redAccent,
+                      ),
+                      onPressed: () async {
+                        await docs[index].reference.delete();
+                      },
+                    ),
+                  ),
+                ],
               ),
             );
           },
@@ -791,7 +1073,10 @@ class ProfilePage extends StatelessWidget {
             const SizedBox(height: 18),
             const Text(
               'Your Account',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 12),
             SelectableText(
