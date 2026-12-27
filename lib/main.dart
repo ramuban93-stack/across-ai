@@ -21,7 +21,7 @@ Future<void> main() async {
     await Firebase.initializeApp();
 
     await FirebaseAppCheck.instance.activate(
-      androidProvider: AndroidProvider.debug,
+      providerAndroid: const AndroidDebugProvider(),
     );
 
     runApp(const AcrossAI());
