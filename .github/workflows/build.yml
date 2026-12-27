@@ -24,7 +24,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.44.0'
+          flutter-version: '3.50.3'
           channel: stable
 
       - name: Generate Android Project
@@ -52,6 +52,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import json
+          import re
 
           settings = Path("android/settings.gradle.kts")
           app = Path("android/app/build.gradle.kts")
@@ -99,27 +100,20 @@ jobs:
                   1
               )
 
-          if 'namespace = "com.ramuban.acrossai"' not in a:
-              import re
-              a, n = re.subn(
-                  r'namespace\s*=\s*"[^"]+"',
-                  'namespace = "com.ramuban.acrossai"',
-                  a,
-                  count=1
-              )
-              if n != 1:
-                  raise SystemExit("Namespace not found")
-
-          if 'applicationId = "com.ramuban.acrossai"' not in a:
-              import re
-              a, n = re.subn(
-                  r'applicationId\s*=\s*"[^"]+"',
-                  'applicationId = "com.ramuban.acrossai"',
-                  a,
-                  count=1
-              )
-              if n != 1:
-                  raise SystemExit("Application ID not found")
+          for key, value in [
+              ("namespace", package_name),
+              ("applicationId", package_name),
+          ]:
+              pattern = rf'{key}\s*=\s*"[^"]+"'
+              if re.search(pattern, a):
+                  a = re.sub(
+                      pattern,
+                      f'{key} = "{value}"',
+                      a,
+                      count=1
+                  )
+              else:
+                  raise SystemExit(f"{key} not found")
 
           app.write_text(a)
 
@@ -133,7 +127,11 @@ jobs:
         run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
       - name: Build Android APK
-        run: flutter build apk --debug
+        env:
+          APP_CHECK_DEBUG_TOKEN: ${{ secrets.APP_CHECK_DEBUG_TOKEN }}
+        run: |
+          flutter build apk --debug \
+            --dart-define=APP_CHECK_DEBUG_TOKEN="$APP_CHECK_DEBUG_TOKEN"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
