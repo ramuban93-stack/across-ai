@@ -20,9 +20,25 @@ Future<void> main() async {
   try {
     await Firebase.initializeApp();
 
+    main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await Firebase.initializeApp();
+
     await FirebaseAppCheck.instance.activate(
-      providerAndroid: const AndroidDebugProvider(),
+      providerAndroid: AndroidDebugProvider(
+        debugToken: const String.fromEnvironment(
+          'APP_CHECK_DEBUG_TOKEN',
+        ),
+      ),
     );
+
+    runApp(const AcrossAI());
+  } catch (error) {
+    runApp(FirebaseErrorApp(error: error.toString()));
+  }
+}
 
     runApp(const AcrossAI());
   } catch (error) {
