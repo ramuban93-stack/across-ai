@@ -13,14 +13,7 @@ import 'package:cross_file/cross_file.dart';
 // ============================================================
 // FIREBASE INITIALIZATION
 // ============================================================
-
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  try {
-    await Firebase.initializeApp();
-
-    main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   try {
@@ -37,6 +30,8 @@ Future<void> main() async {
     runApp(const AcrossAI());
   } catch (error) {
     runApp(FirebaseErrorApp(error: error.toString()));
+  }
+}
   }
 }
 
