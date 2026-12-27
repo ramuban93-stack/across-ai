@@ -85,7 +85,7 @@ Future<void> exportTextFile(
 // ============================================================
 
 class AcrossAIService {
-  static const String modelName = 'gemini-2.5-flash';
+  static const String modelName = 'gemini-3.5-flash-lite';
 
   static Future<String> generate(String instruction) async {
     final model = FirebaseAI.googleAI().generativeModel(
