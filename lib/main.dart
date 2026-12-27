@@ -8,11 +8,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:cross_file/cross_file.dart';
 
 // ============================================================
 // FIREBASE INITIALIZATION
 // ============================================================
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -32,17 +32,9 @@ Future<void> main() async {
     runApp(FirebaseErrorApp(error: error.toString()));
   }
 }
-  }
-}
-
-    runApp(const AcrossAI());
-  } catch (error) {
-    runApp(FirebaseErrorApp(error: error.toString()));
-  }
-}
 
 // ============================================================
-// APP COLORS
+// APP COLORS - DARK THEME
 // ============================================================
 
 const navy = Color(0xFF101B35);
@@ -50,12 +42,13 @@ const cardColor = Color(0xFF263653);
 const blue = Color(0xFF1877F2);
 const purple = Color(0xFF8657F5);
 const aqua = Color(0xFF20C9B7);
+const darkBackground = Color(0xFF0B1428);
 
 final auth = FirebaseAuth.instance;
 final db = FirebaseFirestore.instance;
 
 // ============================================================
-// SHARED EXPORT SERVICE
+// EXPORT SERVICE
 // ============================================================
 
 Future<void> exportTextFile(
@@ -92,7 +85,7 @@ Future<void> exportTextFile(
 // ============================================================
 
 class AcrossAIService {
-  static const String modelName = 'gemini-4-hydrogen';
+  static const String modelName = 'gemini-2.5-flash';
 
   static Future<String> generate(String instruction) async {
     final model = FirebaseAI.googleAI().generativeModel(
@@ -114,7 +107,7 @@ class AcrossAIService {
 }
 
 // ============================================================
-// SHARED DATABASE SERVICE
+// FIRESTORE DATABASE SERVICE
 // ============================================================
 
 class AcrossDatabaseService {
@@ -181,15 +174,26 @@ class AcrossAI extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Across AI',
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: navy,
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: darkBackground,
+        primaryColor: blue,
         colorScheme: const ColorScheme.dark(
-          primary: blue,
+          primary: aqua,
+          secondary: purple,
           surface: cardColor,
         ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: navy,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
+        cardColor: cardColor,
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: cardColor,
+          labelStyle: const TextStyle(color: Colors.white70),
+          hintStyle: const TextStyle(color: Colors.white54),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide.none,
@@ -203,6 +207,19 @@ class AcrossAI extends StatelessWidget {
             borderSide: const BorderSide(color: aqua),
           ),
         ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: blue,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ),
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: cardColor,
+          contentTextStyle: TextStyle(color: Colors.white),
+        ),
       ),
       home: const AuthGate(),
     );
@@ -210,7 +227,7 @@ class AcrossAI extends StatelessWidget {
 }
 
 // ============================================================
-// FIREBASE ERROR
+// FIREBASE ERROR PAGE
 // ============================================================
 
 class FirebaseErrorApp extends StatelessWidget {
@@ -224,6 +241,7 @@ class FirebaseErrorApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      theme: ThemeData.dark(),
       home: Scaffold(
         backgroundColor: navy,
         body: Center(
@@ -275,7 +293,7 @@ class LoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: navy,
+      backgroundColor: darkBackground,
       body: Center(
         child: CircularProgressIndicator(color: aqua),
       ),
@@ -367,21 +385,29 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: darkBackground,
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              const Icon(
-                Icons.auto_awesome,
-                size: 70,
-                color: aqua,
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(25),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome,
+                  size: 65,
+                  color: aqua,
+                ),
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 20),
               const Text(
                 'Across AI',
                 style: TextStyle(
-                  fontSize: 32,
+                  fontSize: 34,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -411,12 +437,9 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 25),
               SizedBox(
                 width: double.infinity,
-                height: 52,
+                height: 54,
                 child: ElevatedButton(
                   onPressed: loading ? null : submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: blue,
-                  ),
                   child: loading
                       ? const CircularProgressIndicator()
                       : Text(isRegister ? 'REGISTER' : 'LOGIN'),
@@ -466,8 +489,6 @@ class _HomeDashboardState extends State<HomeDashboard> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: navy,
-        elevation: 0,
         title: const Text(
           'Across AI',
           style: TextStyle(
@@ -489,7 +510,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: selectedIndex,
         onTap: (index) => setState(() => selectedIndex = index),
-        backgroundColor: const Color(0xFF172440),
+        backgroundColor: navy,
         selectedItemColor: aqua,
         unselectedItemColor: Colors.white54,
         type: BottomNavigationBarType.fixed,
@@ -530,24 +551,21 @@ class HomeContent extends StatelessWidget {
           const Text(
             'YOUR IDEAS.',
             style: TextStyle(
-              fontSize: 30,
+              fontSize: 31,
               fontWeight: FontWeight.bold,
             ),
           ),
           const Text(
             'YOUR AI.',
             style: TextStyle(
-              fontSize: 30,
+              fontSize: 31,
               fontWeight: FontWeight.bold,
               color: aqua,
             ),
           ),
-          Text(
+          const Text(
             'Create something amazing today.',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.65),
-              fontSize: 15,
-            ),
+            style: TextStyle(color: Colors.white70),
           ),
           const SizedBox(height: 28),
           const Text(
@@ -558,7 +576,6 @@ class HomeContent extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-
           ServiceCard(
             title: 'AI Application Creator',
             description:
@@ -568,9 +585,7 @@ class HomeContent extends StatelessWidget {
             tag: 'CREATE APPLICATIONS',
             onTap: () => openService(context, 'application'),
           ),
-
           const SizedBox(height: 16),
-
           ServiceCard(
             title: 'AI Music Creator',
             description:
@@ -580,9 +595,7 @@ class HomeContent extends StatelessWidget {
             tag: 'CREATE MUSIC',
             onTap: () => openService(context, 'music'),
           ),
-
           const SizedBox(height: 16),
-
           ServiceCard(
             title: 'AI Video Creator',
             description:
@@ -592,9 +605,7 @@ class HomeContent extends StatelessWidget {
             tag: 'CREATE VIDEOS',
             onTap: () => openService(context, 'video'),
           ),
-
           const SizedBox(height: 28),
-
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
@@ -621,9 +632,7 @@ class HomeContent extends StatelessWidget {
               ],
             ),
           ),
-
           const SizedBox(height: 18),
-
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(14),
@@ -632,9 +641,10 @@ class HomeContent extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
             ),
             child: const Text(
-              'AI text creation is available in this version. '
-              'Actual music audio, rendered video and compiled APK '
-              'creation require their own generation/build systems.',
+              'This version generates AI text, code, lyrics, '
+              'stories and production prompts. Actual MP3, MP4 '
+              'rendering and compiled APK creation need separate '
+              'generation and build systems.',
               style: TextStyle(
                 color: Colors.white70,
                 fontSize: 12,
@@ -840,9 +850,9 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
     );
   }
 
-  // ----------------------------------------------------------
-  // COMMON DROPDOWN
-  // ----------------------------------------------------------
+  // ==========================================================
+  // DROPDOWN
+  // ==========================================================
 
   Widget optionDropdown({
     required String label,
@@ -853,7 +863,7 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 15),
       child: DropdownButtonFormField<String>(
-        value: value,
+        initialValue: value,
         isExpanded: true,
         decoration: InputDecoration(
           labelText: label,
@@ -861,7 +871,7 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
         ),
         dropdownColor: cardColor,
         items: options.map((option) {
-          return DropdownMenuItem(
+          return DropdownMenuItem<String>(
             value: option,
             child: Text(option),
           );
@@ -871,9 +881,9 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
     );
   }
 
-  // ----------------------------------------------------------
-  // SERVICE-SPECIFIC OPTIONS
-  // ----------------------------------------------------------
+  // ==========================================================
+  // SERVICE OPTIONS
+  // ==========================================================
 
   Widget buildServiceOptions() {
     if (widget.serviceType == 'application') {
@@ -897,7 +907,9 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
               'Android and iOS',
               'Flutter Cross Platform',
             ],
-            onChanged: (v) => setState(() => appPlatform = v!),
+            onChanged: (v) {
+              if (v != null) setState(() => appPlatform = v);
+            },
           ),
           optionDropdown(
             label: 'Development Level',
@@ -908,15 +920,16 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
               'Advanced',
               'Professional',
             ],
-            onChanged: (v) => setState(() => appComplexity = v!),
+            onChanged: (v) {
+              if (v != null) setState(() => appComplexity = v);
+            },
           ),
           TextField(
             controller: extraController,
             maxLines: 3,
             decoration: const InputDecoration(
               labelText: 'Extra requirements (optional)',
-              hintText:
-                  'Example: Login, payment, admin panel, database...',
+              hintText: 'Example: Login, payment, admin panel...',
             ),
           ),
         ],
@@ -940,7 +953,9 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
             label: 'Song Language',
             value: language,
             options: ['Nepali', 'Hindi', 'English'],
-            onChanged: (v) => setState(() => language = v!),
+            onChanged: (v) {
+              if (v != null) setState(() => language = v);
+            },
           ),
           optionDropdown(
             label: 'Music Genre',
@@ -966,7 +981,9 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
               'Children Songs',
               'Instrumental',
             ],
-            onChanged: (v) => setState(() => musicStyle = v!),
+            onChanged: (v) {
+              if (v != null) setState(() => musicStyle = v);
+            },
           ),
           optionDropdown(
             label: 'Song Mood',
@@ -981,7 +998,9 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
               'Energetic',
               'Devotional',
             ],
-            onChanged: (v) => setState(() => musicMood = v!),
+            onChanged: (v) {
+              if (v != null) setState(() => musicMood = v);
+            },
           ),
           optionDropdown(
             label: 'Vocal Style',
@@ -993,13 +1012,15 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
               'Children',
               'Instrumental Only',
             ],
-            onChanged: (v) => setState(() => vocalStyle = v!),
+            onChanged: (v) {
+              if (v != null) setState(() => vocalStyle = v);
+            },
           ),
           TextField(
             controller: extraController,
             maxLines: 2,
             decoration: const InputDecoration(
-              labelText: 'Extra music requirements (optional)',
+              labelText: 'Extra music requirements',
               hintText: 'Example: Madal, flute, guitar, piano...',
             ),
           ),
@@ -1023,7 +1044,9 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
           label: 'Video Language',
           value: language,
           options: ['Nepali', 'Hindi', 'English'],
-          onChanged: (v) => setState(() => language = v!),
+          onChanged: (v) {
+            if (v != null) setState(() => language = v);
+          },
         ),
         optionDropdown(
           label: 'Video Style',
@@ -1040,7 +1063,9 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
             'Action',
             'Fantasy',
           ],
-          onChanged: (v) => setState(() => videoStyle = v!),
+          onChanged: (v) {
+            if (v != null) setState(() => videoStyle = v);
+          },
         ),
         optionDropdown(
           label: 'Video Duration',
@@ -1052,36 +1077,39 @@ class _ServiceDashboardState extends State<ServiceDashboard> {
             '5 minutes',
             '10 minutes',
           ],
-          onChanged: (v) => setState(() => videoDuration = v!),
+          onChanged: (v) {
+            if (v != null) setState(() => videoDuration = v);
+          },
         ),
         optionDropdown(
           label: 'Aspect Ratio',
           value: aspectRatio,
           options: ['16:9', '9:16', '1:1'],
-          onChanged: (v) => setState(() => aspectRatio = v!),
+          onChanged: (v) {
+            if (v != null) setState(() => aspectRatio = v);
+          },
         ),
         TextField(
           controller: extraController,
           maxLines: 2,
           decoration: const InputDecoration(
-            labelText: 'Extra video requirements (optional)',
-            hintText:
-                'Example: Two characters, village, city, camera...',
+            labelText: 'Extra video requirements',
+            hintText: 'Example: Two characters, village, camera...',
           ),
         ),
       ],
     );
   }
 
-  // ----------------------------------------------------------
-  // APPLICATION INSTRUCTION
-  // ----------------------------------------------------------
+  // ==========================================================
+  // APPLICATION AI INSTRUCTION
+  // ==========================================================
 
   String applicationInstruction(String prompt) {
     return '''
 You are Across AI Application Creator.
 
-Your job is to act as an expert Flutter developer,
+Act as an expert Flutter developer,
 Android application architect and UI/UX designer.
 
 Answer in the same language as the user's main request.
@@ -1097,9 +1125,7 @@ $prompt
 EXTRA REQUIREMENTS:
 ${extraController.text.trim().isEmpty ? 'No extra requirements.' : extraController.text.trim()}
 
-Create a complete and practical application development plan.
-
-REQUIRED OUTPUT:
+Create a complete practical application development package.
 
 1. APP IDENTITY
 - App name
@@ -1110,7 +1136,7 @@ REQUIRED OUTPUT:
 2. FEATURES
 - Complete feature list
 - User roles
-- Admin features if needed
+- Admin features
 - Security requirements
 
 3. UI/UX DESIGN
@@ -1123,7 +1149,7 @@ REQUIRED OUTPUT:
 - First launch
 - Registration and login
 - Main dashboard
-- Each major feature
+- Main features
 - Logout and account management
 
 5. FIREBASE ARCHITECTURE
@@ -1134,7 +1160,7 @@ REQUIRED OUTPUT:
 - Security rules recommendations
 
 6. FLUTTER PROJECT STRUCTURE
-Show the folders and filenames.
+Show folders and filenames.
 
 7. DEPENDENCIES
 Give package names and compatible version guidance.
@@ -1144,26 +1170,23 @@ Do not invent package APIs.
 Give code file by file.
 Clearly label each filename.
 Avoid incomplete placeholders.
-If the complete application is too large for one answer,
-divide it into numbered parts and state what remains.
+If too large, divide into numbered parts.
 
 9. TESTING
 Give practical test steps.
 
 10. APK BUILD
-Explain how to build the Android APK using GitHub Actions.
+Explain how to build Android APK using GitHub Actions.
 
-IMPORTANT:
-- Do not claim that an APK has already been created.
-- Do not invent completed tests.
-- Clearly identify code that needs verification.
-- Prioritize secure, maintainable and working code.
+Never claim an APK has already been created.
+Clearly identify code that needs verification.
+Prioritize secure, maintainable working code.
 ''';
   }
 
-  // ----------------------------------------------------------
-  // MUSIC INSTRUCTION
-  // ----------------------------------------------------------
+  // ==========================================================
+  // MUSIC AI INSTRUCTION
+  // ==========================================================
 
   String musicInstruction(String prompt) {
     return '''
@@ -1176,7 +1199,7 @@ GENRE: $musicStyle
 MOOD: $musicMood
 VOCAL STYLE: $vocalStyle
 
-USER'S IDEA:
+USER IDEA:
 $prompt
 
 EXTRA REQUIREMENTS:
@@ -1184,13 +1207,11 @@ ${extraController.text.trim().isEmpty ? 'No extra requirements.' : extraControll
 
 Create a detailed original song package.
 
-REQUIRED OUTPUT:
-
 1. SONG TITLE
-Create a memorable and suitable title.
+Create a memorable suitable title.
 
 2. SONG CONCEPT
-Explain the meaning, story and emotion.
+Explain meaning, story and emotion.
 
 3. MUSIC DETAILS
 - Genre
@@ -1203,12 +1224,12 @@ Explain the meaning, story and emotion.
 
 4. ORIGINAL LYRICS
 Write original lyrics in $language.
-Use suitable verse, pre-chorus, chorus and bridge sections.
-Keep the language natural and meaningful.
+Use verse, pre-chorus, chorus and bridge.
+Keep language natural and meaningful.
 Do not copy existing copyrighted lyrics.
 
 5. MELODY AND COMPOSITION
-Describe the melody, rhythm, vocal delivery,
+Describe melody, rhythm, vocal delivery,
 instrument arrangement and musical progression.
 
 6. VOCAL DIRECTION
@@ -1220,23 +1241,21 @@ Give intro, verse, chorus, bridge and outro arrangements.
 Explain recording, mixing and mastering suggestions.
 
 8. AUDIO GENERATION PROMPT
-Create a detailed prompt that can be used in
-a compatible external music-generation tool.
+Create a detailed prompt for a compatible
+external music-generation tool.
 
 9. FINAL SONG SUMMARY
-Give the complete music identity in a short summary.
+Summarize the complete music identity.
 
-IMPORTANT:
-Do not claim that an MP3, WAV or actual audio file
-has been generated or attached.
+Do not claim an MP3 or WAV file has been generated.
 This service currently produces text-based music plans
 and original lyrics.
 ''';
   }
 
-  // ----------------------------------------------------------
-  // VIDEO INSTRUCTION
-  // ----------------------------------------------------------
+  // ==========================================================
+  // VIDEO AI INSTRUCTION
+  // ==========================================================
 
   String videoInstruction(String prompt) {
     return '''
@@ -1250,7 +1269,7 @@ VIDEO STYLE: $videoStyle
 DURATION: $videoDuration
 ASPECT RATIO: $aspectRatio
 
-USER'S VIDEO IDEA:
+USER VIDEO IDEA:
 $prompt
 
 EXTRA REQUIREMENTS:
@@ -1258,24 +1277,21 @@ ${extraController.text.trim().isEmpty ? 'No extra requirements.' : extraControll
 
 Create a complete video production package.
 
-REQUIRED OUTPUT:
-
 1. VIDEO TITLE
-Create a strong and memorable title.
+Create a strong memorable title.
 
 2. STORY
 Write an original story with a clear beginning,
 middle and ending.
 
 3. CHARACTERS
-Describe every character.
-Include appearance, clothes, personality,
-voice, age range and movement style.
+Describe every character:
+appearance, clothes, personality, voice,
+age range and movement style.
 
 4. VISUAL CONTINUITY
 Keep character appearance, clothes, colors,
-body proportions and important objects consistent
-across all scenes.
+body proportions and important objects consistent.
 
 5. SCENE-BY-SCENE PLAN
 For every scene include:
@@ -1296,12 +1312,10 @@ for every scene.
 7. VIDEO PROMPTS
 Give a separate motion/video-generation prompt
 for every scene.
-Describe character movement, camera movement,
-expressions and environment.
 
 8. DIALOGUE
 Write natural dialogue in $language.
-Identify the speaker for each line.
+Identify each speaker.
 
 9. NARRATION
 Include voice-over where useful.
@@ -1311,22 +1325,20 @@ Suggest background music and sound effects.
 
 11. EDITING PLAN
 Explain transitions, pacing, subtitles,
-scene order and final ending.
+scene order and ending.
 
 12. THUMBNAIL PROMPT
 Give a suitable thumbnail-generation prompt.
 
-IMPORTANT:
-Do not claim that an MP4 video has been rendered,
-created or attached.
+Do not claim an MP4 has been rendered or attached.
 This service currently generates written
 video production plans and prompts.
 ''';
   }
 
-  // ----------------------------------------------------------
-  // BUILD FINAL INSTRUCTION
-  // ----------------------------------------------------------
+  // ==========================================================
+  // BUILD INSTRUCTION
+  // ==========================================================
 
   String buildInstruction(String prompt) {
     switch (widget.serviceType) {
@@ -1339,9 +1351,9 @@ video production plans and prompts.
     }
   }
 
-  // ----------------------------------------------------------
-  // GENERATE WITH SHARED AI AND DATABASE
-  // ----------------------------------------------------------
+  // ==========================================================
+  // GENERATE AI + SAVE DATABASE
+  // ==========================================================
 
   Future<void> generateAI() async {
     final prompt = promptController.text.trim();
@@ -1370,8 +1382,6 @@ video production plans and prompts.
     DocumentReference<Map<String, dynamic>>? docRef;
 
     try {
-      // SAVE PROMPT IN FIRESTORE
-
       docRef = await AcrossDatabaseService.savePrompt(
         uid: user.uid,
         serviceType: widget.serviceType,
@@ -1379,13 +1389,9 @@ video production plans and prompts.
         prompt: prompt,
       );
 
-      // GENERATE USING SHARED GEMINI SERVICE
-
       final result = await AcrossAIService.generate(
         buildInstruction(prompt),
       );
-
-      // SAVE RESULT IN FIRESTORE
 
       await AcrossDatabaseService.saveResult(
         reference: docRef,
@@ -1417,9 +1423,9 @@ video production plans and prompts.
     }
   }
 
-  // ----------------------------------------------------------
-  // EXPORT CURRENT RESULT
-  // ----------------------------------------------------------
+  // ==========================================================
+  // EXPORT RESULT
+  // ==========================================================
 
   Future<void> exportCurrentResult() async {
     final fileName =
@@ -1427,20 +1433,19 @@ video production plans and prompts.
 
     await exportTextFile(
       context,
-      '$title\n\n${generatedResult}',
+      '$title\n\n$generatedResult',
       fileName,
     );
   }
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // SERVICE PAGE UI
-  // ----------------------------------------------------------
+  // ==========================================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: navy,
         title: Text(
           title,
           style: const TextStyle(fontSize: 18),
@@ -1452,7 +1457,6 @@ video production plans and prompts.
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 10),
-
             Center(
               child: Icon(
                 serviceIcon,
@@ -1460,9 +1464,7 @@ video production plans and prompts.
                 color: serviceColor,
               ),
             ),
-
             const SizedBox(height: 18),
-
             Center(
               child: Text(
                 title,
@@ -1473,9 +1475,7 @@ video production plans and prompts.
                 ),
               ),
             ),
-
             const SizedBox(height: 10),
-
             Center(
               child: Text(
                 hint,
@@ -1483,9 +1483,7 @@ video production plans and prompts.
                 style: const TextStyle(color: Colors.white70),
               ),
             ),
-
             const SizedBox(height: 25),
-
             TextField(
               controller: promptController,
               maxLines: 5,
@@ -1495,13 +1493,9 @@ video production plans and prompts.
                 alignLabelWithHint: true,
               ),
             ),
-
             const SizedBox(height: 20),
-
             buildServiceOptions(),
-
             const SizedBox(height: 22),
-
             SizedBox(
               width: double.infinity,
               height: 55,
@@ -1527,9 +1521,7 @@ video production plans and prompts.
                 ),
               ),
             ),
-
             const SizedBox(height: 25),
-
             if (generating)
               const Center(
                 child: Padding(
@@ -1547,12 +1539,9 @@ video production plans and prompts.
                   ),
                 ),
               ),
-
             if (generatedResult.isNotEmpty) ...[
               const Divider(color: Colors.white24),
-
               const SizedBox(height: 15),
-
               const Text(
                 'AI GENERATED RESULT',
                 style: TextStyle(
@@ -1561,9 +1550,7 @@ video production plans and prompts.
                   color: aqua,
                 ),
               ),
-
               const SizedBox(height: 12),
-
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -1582,9 +1569,7 @@ video production plans and prompts.
                   ),
                 ),
               ),
-
               const SizedBox(height: 15),
-
               SizedBox(
                 width: double.infinity,
                 height: 50,
@@ -1599,9 +1584,7 @@ video production plans and prompts.
                 ),
               ),
             ],
-
             const SizedBox(height: 25),
-
             const Text(
               'Your prompts and generated results are saved in your account.',
               style: TextStyle(
@@ -1609,7 +1592,6 @@ video production plans and prompts.
                 fontSize: 12,
               ),
             ),
-
             const SizedBox(height: 25),
           ],
         ),
@@ -1723,7 +1705,6 @@ class CreationsPage extends StatelessWidget {
                       padding: const EdgeInsets.all(16),
                       child: SelectableText(result.toString()),
                     ),
-
                   if (result.toString().isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(16),
@@ -1732,7 +1713,6 @@ class CreationsPage extends StatelessWidget {
                         style: TextStyle(color: Colors.white54),
                       ),
                     ),
-
                   if (result.toString().isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1750,7 +1730,6 @@ class CreationsPage extends StatelessWidget {
                         label: const Text('Export Result (.txt)'),
                       ),
                     ),
-
                   Align(
                     alignment: Alignment.centerRight,
                     child: IconButton(
